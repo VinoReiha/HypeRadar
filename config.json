@@ -1,0 +1,12 @@
+{
+  "modal_awal": 5000,
+  "ukuran_posisi": 100,
+  "take_profit_pct": 5.0,
+  "stop_loss_pct": 3.0,
+  "maks_tahan_jam": 72,
+  "maks_trade_per_hari": 3,
+  "skor_minimal": 60,
+  "fee_pct_per_sisi": 0.1,
+  "volume_min_usd": 2000000,
+  "episode_baru_setelah_jam": 48
+}
