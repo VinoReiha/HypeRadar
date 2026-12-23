@@ -216,7 +216,9 @@ def main():
         st["posisi"].append(pos)
         st["kas"] -= c["ukuran_posisi"] * (1 + pos["biaya_sisi_pct"] / 100)
         jatah -= 1
-        acak = [x for x in kandidat if x["pool"] != k["pool"]]
+        # pembanding harus sekelas (umur dan likuiditas sama syaratnya), hanya tanpa saringan lainnya
+        acak = [x for x in kandidat if x["pool"] != k["pool"] and x["likuiditas"] >= c["likuiditas_min_usd"]
+                and c["umur_min_jam"] <= x["umur_jam"] <= c["umur_maks_hari"] * 24]
         if acak:
             st["posisi_kontrol"].append(buka(random.choice(acak), now, c))
 
