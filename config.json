@@ -8,5 +8,23 @@
   "skor_minimal": 60,
   "fee_pct_per_sisi": 0.1,
   "volume_min_usd": 2000000,
-  "episode_baru_setelah_jam": 48
+  "episode_baru_setelah_jam": 48,
+  "dex": {
+    "modal_awal": 5000,
+    "ukuran_posisi": 100,
+    "take_profit_pct": 30.0,
+    "stop_loss_pct": 15.0,
+    "maks_tahan_jam": 72,
+    "maks_trade_per_hari": 3,
+    "skor_minimal": 60,
+    "fee_pct_per_sisi": 0.3,
+    "slippage_dasar_pct": 1.0,
+    "likuiditas_min_usd": 100000,
+    "volume_min_usd": 100000,
+    "pembeli_unik_min": 300,
+    "umur_min_jam": 24,
+    "umur_maks_hari": 30,
+    "top10_maks_pct": 30,
+    "rug_sisa_likuiditas": 0.2
+  }
 }
