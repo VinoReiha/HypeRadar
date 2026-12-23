@@ -17,7 +17,7 @@ a{color:#7ab0ff}summary{cursor:pointer}ul{margin:4px 0;padding-left:18px}
 .tbl{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
 </style></head><body><main>
 <h1>HypeRadar</h1><div class="mu" id="info">Memuat…</div>
-<div class="kpis" id="kpi"></div><nav id="nav"></nav><div id="isi"></div>
+<nav id="jalur"></nav><div class="kpis" id="kpi"></div><nav id="nav"></nav><div id="isi"></div>
 </main>
 <script>
 const E=s=>String(s??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -31,7 +31,26 @@ const jam=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Makassar",day:"2
 const warna={bersih:"up",waspada:"wr",bahaya:"dn"};
 const daftar=a=>a&&a.length?`<ul>${a.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:"<div class=mu>Tidak ada</div>";
 const berita=a=>a&&a.length?`<ul>${a.map(b=>`<li>${link(b.link,b.judul)} ${b.tag.map(t=>`<span class="badge">${E(t)}</span>`).join(" ")}</li>`).join("")}</ul>`:"<div class=mu>Belum ditemukan berita 3 hari terakhir. Alasan ramainya belum diketahui.</div>";
-let S,tab="trending";
+let S,tab="trending",jalur="binance",DATA={};
+const sumber={binance:"state.json",dex:"dex.json"};
+function kandidat(k){
+  const o=k.onchain;
+  return `<div class="card"><div class="row"><div><b>${E(k.nama)}</b> <span class="mu">${E(k.jaringan)} · umur ${n(k.umur_jam/24,1)} hari</span></div>
+  <div><span class="badge ${k.lolos?"up":"dn"}">${k.lolos?"lolos":"ditolak"}</span> <span class="badge">skor ${k.skor}</span></div></div>
+  <div>Harga $${n(k.harga,10)} · 24j ${pct(k.naik_24j)} · likuiditas $${besar(k.likuiditas)} · volume $${besar(k.volume_24j)}</div>
+  <details><summary class="mu">Rincian</summary><p>FDV $${besar(k.fdv)} · ${n(k.pembeli,0)} pembeli / ${n(k.penjual,0)} penjual (24 jam)<br>
+  ${link("https://www.geckoterminal.com/"+encodeURIComponent(k.jaringan)+"/pools/"+encodeURIComponent(k.pool),"Buka di GeckoTerminal")}<br><span class="mu">Kontrak: ${E(k.kontrak)}</span></p>
+  <b>Alasan ditolak</b>${daftar(k.tolak)}<b>Rincian skor</b>${daftar(k.alasan)}<b>On-chain: ${E(o?o.status:"belum dicek")}</b>${o?daftar(o.temuan):""}</details></div>`;
+}
+function buktiDex(){
+  const r=S.ringkasan,hari=(S.scan_terakhir-S.mulai)/864e5;
+  const baris=(nama,x)=>`<tr><td>${nama}</td>${["1j","24j","7h"].map(h=>`<td>${pct(x[h].rata)}<div class="mu">median ${n(x[h].median)}% · naik ${n(x[h].naik,0)}% · n=${x[h].n}</div></td>`).join("")}</tr>`;
+  const tr=(nama,x)=>`<tr><td>${nama}</td><td>${x.n}</td><td>${x.n?Math.round(100*x.menang/x.n)+"%":"-"}</td><td>${usd(x.rata)}</td><td>${usd(x.total)}</td></tr>`;
+  const b=DATA.binance&&DATA.binance.ringkasan.trade;
+  return `<div class="card"><b>Perubahan harga setelah terdeteksi</b><div class="tbl"><table><tr><th></th><th>1 jam</th><th>24 jam</th><th>7 hari</th></tr>${baris("Lolos saringan",r.lolos)}${baris("Ditolak",r.ditolak)}</table></div></div>
+  <div class="card"><b>Paper trade (biaya sudah dihitung)</b><div class="tbl"><table><tr><th></th><th>Trade</th><th>Win rate</th><th>Rata-rata</th><th>Total</th></tr>${tr("DEX",r.trade)}${tr("DEX acak",r.trade_kontrol)}${b?tr("Binance",b):""}</table></div></div>
+  <div class="card"><b>Syarat lulus (dikunci)</b><ul><li>Minimal 42 hari dan 50 trade selesai</li><li>Rata-rata per trade positif setelah biaya</li><li>Lebih baik dari trade acak</li></ul><div class="mu">Berjalan ${n(hari,1)} hari, ${r.trade.n} trade selesai. ${hari<42||r.trade.n<50?"Belum bisa disimpulkan.":"Sudah bisa dinilai."}</div></div>`;
+}
 
 function koin(k){
   const p=k.profil,o=k.onchain,c=o.kontrak,d=o.dex;
@@ -54,9 +73,9 @@ function koin(k){
 }
 function trade(t,buka){
   const now=buka?100*(t.harga_kini/t.masuk-1):null;
-  return `<div class="card"><div class="row"><b>${E(t.koin)}</b><span>${buka?pct(now):`<span class="badge">${E(t.sebab)}</span> ${usd(t.pnl)} (${pct(t.pnl_pct)})`}</span></div>
+  return `<div class="card"><div class="row"><b>${E(t.nama||t.koin)}</b><span>${buka?pct(now):`<span class="badge">${E(t.sebab)}</span> ${usd(t.pnl)} (${pct(t.pnl_pct)})`}</span></div>
   <div class="mu">Masuk $${n(t.masuk,8)} · ${jam(t.waktu_masuk)}${buka?` · TP $${n(t.tp,8)} · SL $${n(t.sl,8)}`:` · keluar $${n(t.keluar,8)} · ${jam(t.waktu_keluar)}`}</div>
-  <details><summary class="mu">Kenapa dibeli (skor ${t.skor})</summary>${daftar(t.alasan)}<div>On-chain: ${E(t.onchain)}</div><b>Tanda bahaya saat beli</b>${daftar(t.bahaya)}<b>Berita saat beli</b>${berita(t.berita)}</details></div>`;
+  <details><summary class="mu">Kenapa dibeli (skor ${t.skor})</summary>${daftar(t.alasan)}<div>On-chain: ${E(t.onchain)}</div>${t.pool?`<div class="mu">${E(t.jaringan)} · likuiditas saat beli $${besar(t.likuiditas)} · biaya per sisi ${n(t.biaya_sisi_pct)}%</div>`:`<b>Tanda bahaya saat beli</b>${daftar(t.bahaya)}<b>Berita saat beli</b>${berita(t.berita)}`}</details></div>`;
 }
 function bukti(){
   const r=S.ringkasan,hari=(S.scan_terakhir-S.mulai)/864e5;
@@ -67,25 +86,32 @@ function bukti(){
   <div class="card"><b>Syarat lulus (dikunci)</b><ul><li>Dinilai setelah minimal 42 hari dan 50 trade selesai</li><li>Rata-rata per trade positif setelah fee</li><li>Lebih baik dari trade acak</li><li>Median 24 jam koin trending di atas koin acak</li></ul><div class="mu">Berjalan ${n(hari,1)} hari, ${r.trade.n} trade selesai. ${hari<42||r.trade.n<50?"Belum bisa disimpulkan.":"Sudah bisa dinilai."}</div></div>`;
 }
 function render(){
-  const T={trending:["Trending",()=>{const a=S.trending_sekarang.map(i=>S.koin[i]).sort((a,b)=>b.skor-a.skor);
-      return (a.map(koin).join("")||"<div class=card>Tidak ada koin trending yang listing di Binance pada scan ini.</div>")+(S.tidak_di_binance.length?`<div class="mu">Trending tapi tidak ada di Binance spot: ${E(S.tidak_di_binance.join(", "))}</div>`:"")}],
-    posisi:[`Posisi (${S.posisi.length})`,()=>S.posisi.map(t=>trade(t,1)).join("")||"<div class=card>Belum ada posisi terbuka.</div>"],
-    riwayat:[`Riwayat (${S.riwayat.length})`,()=>[...S.riwayat].reverse().map(t=>trade(t)).join("")||"<div class=card>Belum ada trade selesai.</div>"],
-    bukti:["Pembuktian",bukti]};
+  document.getElementById("jalur").innerHTML=[["binance","Jalur Binance"],["dex","Jalur DEX"]].map(([k,v])=>`<button data-j="${k}" class="${k==jalur?"on":""}">${v}</button>`).join("");
+  S=DATA[jalur];
+  if(!S){["kpi","nav","isi"].forEach(i=>document.getElementById(i).innerHTML="");
+    document.getElementById("info").textContent=sumber[jalur]+" belum tersedia. Jalankan workflow HypeRadar di tab Actions.";return}
+  const t=S.ringkasan.trade;
+  document.getElementById("info").innerHTML=`Scan terakhir ${jam(S.scan_terakhir)} · paper trading, bukan saran beli${S.galat.length?` · <span class="wr">${S.galat.length} data gagal diambil</span>`:""}`;
+  document.getElementById("kpi").innerHTML=[["Equity","$"+n(S.equity)],["PnL total",usd(S.equity-S.config.modal_awal)],["Win rate",t.n?Math.round(100*t.menang/t.n)+"%":"-"],["Trade selesai",t.n]].map(([a,b])=>`<div class="card"><span class="mu">${a}</span><b>${b}</b></div>`).join("");
+  const utama=jalur=="binance"?["Trending",()=>{const a=S.trending_sekarang.map(i=>S.koin[i]).sort((a,b)=>b.skor-a.skor);
+      return (a.map(koin).join("")||"<div class=card>Tidak ada koin trending yang listing di Binance pada scan ini.</div>")+(S.tidak_di_binance.length?`<div class="mu">Trending tapi tidak ada di Binance spot: ${E(S.tidak_di_binance.join(", "))}</div>`:"")}]
+    :["Kandidat",()=>S.kandidat.map(kandidat).join("")||"<div class=card>Tidak ada pool yang memenuhi syarat dasar pada scan ini.</div>"];
+  const T={trending:utama,
+    posisi:[`Posisi (${S.posisi.length})`,()=>S.posisi.map(x=>trade(x,1)).join("")||"<div class=card>Belum ada posisi terbuka.</div>"],
+    riwayat:[`Riwayat (${S.riwayat.length})`,()=>[...S.riwayat].reverse().map(x=>trade(x)).join("")||"<div class=card>Belum ada trade selesai.</div>"],
+    bukti:["Pembuktian",jalur=="binance"?bukti:buktiDex]};
   document.getElementById("nav").innerHTML=Object.entries(T).map(([k,v])=>`<button data-k="${k}" class="${k==tab?"on":""}">${v[0]}</button>`).join("");
   document.getElementById("isi").innerHTML=T[tab][1]();
 }
 document.getElementById("nav").onclick=e=>{if(e.target.dataset.k){tab=e.target.dataset.k;render()}};
-let cap=0;
+document.getElementById("jalur").onclick=e=>{if(e.target.dataset.j){jalur=e.target.dataset.j;tab="trending";render()}};
+let cap="";
 async function muat(){
-  try{
-    const r=await fetch("state.json?t="+Date.now());if(!r.ok)throw 0;S=await r.json();
-    if(S.scan_terakhir==cap)return;cap=S.scan_terakhir;
-    const t=S.ringkasan.trade;
-    document.getElementById("info").innerHTML=`Scan terakhir ${jam(S.scan_terakhir)} · paper trading, bukan saran beli${S.galat.length?` · <span class="wr">${S.galat.length} data gagal diambil</span>`:""}`;
-    document.getElementById("kpi").innerHTML=[["Equity","$"+n(S.equity)],["PnL total",usd(S.equity-S.config.modal_awal)],["Win rate",t.n?Math.round(100*t.menang/t.n)+"%":"-"],["Trade selesai",t.n]].map(([a,b])=>`<div class="card"><span class="mu">${a}</span><b>${b}</b></div>`).join("");
-    render();
-  }catch(e){document.getElementById("info").textContent="state.json belum tersedia. Jalankan workflow HypeRadar sekali di tab Actions."}
+  for(const [j,f] of Object.entries(sumber)){
+    try{const r=await fetch(f+"?t="+Date.now());if(r.ok)DATA[j]=await r.json()}catch(e){}
+  }
+  const c=Object.values(DATA).map(d=>d.scan_terakhir).join();
+  if(c&&c==cap)return;cap=c;render();
 }
 muat();setInterval(muat,120000);
 </script></body></html>
