@@ -5,7 +5,7 @@ melakukan paper trade pada kandidat terbaik, lalu membandingkan hasilnya dengan 
 
 ## Pasang di GitHub
 1. Buat repository baru bernama `HypeRadar` (Public), centang "Add a README".
-2. Add file > Upload files: `hype.py`, `config.json`, `index.html`, `README.md`. Commit.
+2. Add file > Upload files: `hype.py`, `dex.py`, `config.json`, `index.html`, `README.md`. Commit.
 3. Add file > Create new file. Ketik nama `.github/workflows/hyperadar.yml`,
    tempel isi file `hyperadar.yml`. Commit.
 4. Settings > Pages > Deploy from a branch > `main` / `(root)` > Save.
@@ -43,3 +43,20 @@ koin trending di atas koin acak.
   Avalanche). Koin native tidak dicek. "bersih" berarti tidak ada anomali yang tertangkap, bukan jaminan sehat.
   Data DEX hanya sebagian kecil transaksi koin yang listing di Binance.
 - Unlock token dan kemitraan hanya terdeteksi bila muncul di judul berita.
+
+## Jalur DEX (dex.py, data di dex.json)
+Memantau pool trending GeckoTerminal di Ethereum, Solana, BSC, Base, Arbitrum, Polygon, Optimism, Avalanche.
+
+Lolos bila: umur 1-30 hari, likuiditas >= $100 ribu, volume 24 jam >= $100 ribu, pembeli unik >= 300,
+volume <= 10x likuiditas, <= 8 transaksi per dompet, naik 24 jam -20% s/d +100%, cek GoPlus "bersih",
+10 dompet teratas <= 30%. Data on-chain tidak tersedia = ditolak.
+
+Skor: 25 volume 1 jam terakhir di atas rata-rata 24 jam; 25 pembeli > penjual; 25 naik 24 jam -10% s/d +30%;
+15 likuiditas >= $500 ribu; 10 top 10 dompet <= 15%. Beli bila skor >= 60, maksimal 3 per hari.
+
+Trade: $100, TP 30%, SL 15%, maksimal 72 jam. Biaya per sisi = fee 0,3% + slippage (1% + dampak harga) + pajak token.
+Rug (likuiditas tinggal <= 20% atau pool hilang) dicatat rugi 100%.
+Pembanding: pool trending acak tanpa saringan, biaya sama.
+
+Batasan: kunci likuiditas (LP lock) dan riwayat developer tidak dicek. Simulasi tetap bisa lebih indah dari
+kenyataan (bot, kegagalan transaksi, token tidak bisa dijual).
