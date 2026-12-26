@@ -26,5 +26,29 @@
     "umur_maks_hari": 30,
     "top10_maks_pct": 30,
     "rug_sisa_likuiditas": 0.2
+  },
+  "mexc": {
+    "modal_awal": 5000,
+    "ukuran_posisi": 100,
+    "take_profit_pct": 30.0,
+    "stop_loss_pct": 15.0,
+    "maks_tahan_jam": 72,
+    "fee_pct_per_sisi": 0.1,
+    "slippage_listing_pct": 1.5,
+    "slippage_lama_pct": 0.5,
+    "maks_listing_per_hari": 3,
+    "volume_5m_min_usd": 50000,
+    "maks_trade_per_hari": 3,
+    "umur_lama_min_hari": 8,
+    "volume_min_usd": 500000,
+    "naik_min": -5,
+    "naik_maks": 15,
+    "spread_maks_pct": 1.0,
+    "rasio_volume_min": 1.5,
+    "rasio_volume_maks": 5,
+    "mcap_min_usd": 5000000,
+    "mcap_maks_usd": 500000000,
+    "beredar_min": 0.3,
+    "maks_diperiksa": 60
   }
 }

@@ -3,6 +3,19 @@
 Memantau koin trending (CoinGecko) yang listing di Binance, meneliti profil, on-chain, dan beritanya,
 melakukan paper trade pada kandidat terbaik, lalu membandingkan hasilnya dengan koin acak. Bukan saran beli.
 
+## Pasang di GitHub
+1. Buat repository baru bernama `HypeRadar` (Public), centang "Add a README".
+2. Add file > Upload files: `hype.py`, `dex.py`, `mexc.py`, `config.json`, `index.html`, `README.md`. Commit.
+3. Add file > Create new file. Ketik nama `.github/workflows/hyperadar.yml`,
+   tempel isi file `hyperadar.yml`. Commit.
+4. Settings > Pages > Deploy from a branch > `main` / `(root)` > Save.
+5. Settings > Actions > General > Workflow permissions > "Read and write permissions" > Save.
+6. Actions > HypeRadar > Run workflow. Tunggu sampai hijau, lalu buka
+   `https://USERNAME.github.io/HypeRadar/`.
+
+Jadwal otomatis GitHub sering terlambat. TP/SL tetap dihitung dari candle 1 menit, jadi hasilnya
+tidak hilang, tetapi koin baru bisa terdeteksi telat.
+
 ## Aturan paper trade (config.json)
 Modal $5000, $100 per posisi, TP 5%, SL 3%, maksimal ditahan 72 jam, 3 trade per hari, fee 0,1% per sisi,
 skor minimal 60. Jangan ubah aturan selama periode pembuktian, supaya datanya bisa dibandingkan.
@@ -47,3 +60,15 @@ Pembanding: pool trending acak tanpa saringan, biaya sama.
 
 Batasan: kunci likuiditas (LP lock) dan riwayat developer tidak dicek. Simulasi tetap bisa lebih indah dari
 kenyataan (bot, kegagalan transaksi, token tidak bisa dijual).
+
+## Jalur MEXC (mexc.py, data di mexc.json)
+**Listing baru** (hanya yang listing setelah sistem mulai): lolos bila volume 5 menit pertama >= $50 ribu dan kontrak tidak
+"bahaya". Maksimal 3 koin per hari, dipilih urut waktu listing. Koin yang sama "dibeli" 5 menit, 1 jam, dan 24 jam setelah
+listing. Dihitung dari candle 5 menit, jadi scan yang terlambat tidak mengubah hasil, tetapi eksekusi asli di momen listing
+bisa jauh lebih buruk dari simulasi (slippage dianggap 1,5% per sisi).
+
+**Token lama** (listing > 8 hari): volume 24 jam >= $500 ribu dan 1,5-5x rata-rata 7 hari, naik 24 jam -5% s/d +15%,
+spread <= 1%, market cap $5-500 juta, supply beredar >= 30%, cek on-chain tidak "bahaya" dan bisa dicek.
+Maksimal 3 per hari, dibandingkan dengan token acak.
+
+Trade: $100, TP 30%, SL 15%, maksimal 72 jam, fee 0,1% per sisi.
