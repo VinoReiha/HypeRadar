@@ -426,7 +426,8 @@ def main():
         st["posisi"].append(posisi_baru(sym, k["harga"], now, cfg, skor=k["skor"], alasan=k["alasan"],
                                         onchain=k["onchain"]["status"], bahaya=k["bahaya"],
                                         berita=k["berita"][:3], rasio_volume=k["rasio_volume"],
-                                        naik_24j=k["naik_24j"]))
+                                        naik_24j=k["naik_24j"],
+                                        chain=k["profil"]["chain"], kontrak=k["profil"]["kontrak"]))
         st["kas"] -= biaya
         jatah -= 1
         r = acak()

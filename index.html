@@ -71,10 +71,29 @@ function koin(k){
   <b>Rincian skor</b>${daftar(k.alasan)}${k.tolak.length?`<div class="dn">Ditolak: ${E(k.tolak.join(", "))}</div>`:""}
   </details></div>`;
 }
+const geckoNet={ethereum:"eth",solana:"solana","binance-smart-chain":"bsc",base:"base","arbitrum-one":"arbitrum","polygon-pos":"polygon_pos","optimistic-ethereum":"optimism",avalanche:"avax"};
+function alamat(t){
+  // trade lama belum menyimpan kontrak: cari dari data deteksi / kandidat / profil
+  let net=t.jaringan,k=t.kontrak;
+  if(t.pool){
+    if(!k)k=([...S.deteksi,...S.kandidat].find(x=>x.pool==t.pool)||{}).kontrak;
+  }else{
+    let c=t.chain;
+    if(!k){const p=(Object.values(S.koin).find(x=>x.koin==t.koin)||{}).profil;
+      if(!p)return `<div class="mu">Kontrak: datanya sudah tidak tersimpan</div>`;
+      k=p.kontrak;c=p.chain}
+    net=geckoNet[c];
+    if(!k)return `<div class="mu">Kontrak: tidak ada (koin native atau jaringan yang tidak dicek)</div>`;
+  }
+  if(!k)return `<div class="mu">Kontrak: tidak tersimpan</div>`;
+  const u="https://www.geckoterminal.com/"+encodeURIComponent(net)+(t.pool?"/pools/"+encodeURIComponent(t.pool):"/tokens/"+encodeURIComponent(k));
+  return `<div class="mu" style="overflow-wrap:anywhere">Kontrak (${E(net)}): <span style="user-select:all">${E(k)}</span> · ${link(u,t.pool?"grafik pool ini":"grafik token")}</div>`;
+}
 function trade(t,buka){
   const now=buka?100*(t.harga_kini/t.masuk-1):null;
   return `<div class="card"><div class="row"><b>${E(t.nama||t.koin)}</b><span>${buka?pct(now):`<span class="badge">${E(t.sebab)}</span> ${usd(t.pnl)} (${pct(t.pnl_pct)})`}</span></div>
   <div class="mu">Masuk $${n(t.masuk,8)} · ${jam(t.waktu_masuk)}${buka?` · TP $${n(t.tp,8)} · SL $${n(t.sl,8)}`:` · keluar $${n(t.keluar,8)} · ${jam(t.waktu_keluar)}`}</div>
+  ${alamat(t)}
   <details><summary class="mu">Kenapa dibeli (skor ${t.skor})</summary>${daftar(t.alasan)}<div>On-chain: ${E(t.onchain)}</div>${t.pool?`<div class="mu">${E(t.jaringan)} · likuiditas saat beli $${besar(t.likuiditas)} · biaya per sisi ${n(t.biaya_sisi_pct)}%</div>`:`<b>Tanda bahaya saat beli</b>${daftar(t.bahaya)}<b>Berita saat beli</b>${berita(t.berita)}`}</details></div>`;
 }
 function bukti(){

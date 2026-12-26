@@ -80,7 +80,7 @@ def buka(k, now, c, pajak=0, **lain):
     b = round(biaya_sisi(c, k["likuiditas"], pajak), 3)
     cfg = {**c, "fee_pct_per_sisi": b}
     return h.posisi_baru(k["simbol"], k["harga"], now, cfg, nama=k["nama"], jaringan=k["jaringan"], pool=k["pool"],
-                         likuiditas=k["likuiditas"], biaya_sisi_pct=b, harga_kini=k["harga"], **lain)
+                         kontrak=k["kontrak"], likuiditas=k["likuiditas"], biaya_sisi_pct=b, harga_kini=k["harga"], **lain)
 
 def tutup(pos, harga, waktu, sebab, c):
     return h.tutup(pos, harga, waktu, sebab, {**c, "fee_pct_per_sisi": pos["biaya_sisi_pct"]})
