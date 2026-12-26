@@ -105,13 +105,35 @@ def cek_posisi(p, now, c, info):
     return tutup(p, p["harga_kini"], batas, "waktu habis", c) if now >= batas + 6 * JAM else None
 
 # ---------- listing baru ----------
-def listing_baru(st, now, c, info, peta, galat):
+def waktu_listing(sym, st, now):
+    """Dipakai bila MEXC tidak memberi firstOpenTime: candle pertama dalam 5 hari terakhir.
+    None = belum ada candle; 0 = sudah diperdagangkan sebelum jendela itu (bukan listing baru)."""
+    awal = int(max(st["mulai"], now - 5 * 24 * JAM)) // M5 * M5
+    k = candle(sym, awal, now)
+    if not k:
+        return None
+    return 0 if k[0][0] <= awal + M5 else k[0][0]
+
+def listing_baru(st, now, c, info, pasar, peta, galat):
     kenal = {r["koin"] for r in st["listing"]}
+    lama = set(st["simbol"])
     hari = lambda ms: str(datetime.fromtimestamp(ms / 1000, h.WITA).date())
     # hanya listing setelah sistem mulai berjalan (uji ke depan), diproses urut waktu listing
-    for sym, s in sorted(info.items(), key=lambda x: x[1]["buka"]):
-        if sym in kenal or not s["online"] or s["buka"] < st["mulai"] or now < s["buka"] + 2 * M5:
+    calon = []
+    for sym, s in info.items():
+        if sym in kenal or not s["online"] or sym not in pasar or (sym in lama and s["buka"] < st["mulai"]):
             continue
+        try:
+            buka = s["buka"] if s["buka"] >= st["mulai"] else waktu_listing(sym, st, now)
+        except Exception as e:
+            galat.append(f"waktu listing {sym}: {e}")
+            continue
+        if buka == 0:
+            st["simbol"].append(sym)
+        elif buka and now >= buka + 2 * M5:
+            calon.append((buka, sym, s))
+    for buka, sym, s in sorted(calon):
+        s = {**s, "buka": buka}
         try:
             k = candle(sym, s["buka"] // M5 * M5, s["buka"] // M5 * M5 + 2 * M5)
             if not k:
@@ -168,7 +190,10 @@ def listing_baru(st, now, c, info, peta, galat):
 
 # ---------- token lama ----------
 def token_lama(st, now, c, info, pasar, peta, galat):
-    lama = [s for s, i in info.items() if i["online"] and s in pasar and 0 < i["buka"] < now - c["umur_lama_min_hari"] * 24 * JAM]
+    batas = now - c["umur_lama_min_hari"] * 24 * JAM
+    muda = {r["koin"] for r in st["listing"] if r["buka"] >= batas}
+    # umur juga dijamin oleh syarat 7 candle harian penuh di bawah
+    lama = [s for s, i in info.items() if i["online"] and s in pasar and i["buka"] < batas and s not in muda]
     dasar = [s for s in lama if pasar[s]["volume"] >= c["volume_min_usd"]]
     calon = [s for s in dasar if c["naik_min"] <= pasar[s]["ubah24"] <= c["naik_maks"]
              and (pasar[s]["spread"] or 99) <= c["spread_maks_pct"]
@@ -209,6 +234,7 @@ def token_lama(st, now, c, info, pasar, peta, galat):
                       "naik_24j": round(pasar[s]["ubah24"], 2), "volume_24j": round(pasar[s]["volume"]), "rasio_volume": rasio,
                       "market_cap": mc, "beredar_pct": round(100 * beredar / total) if beredar and total else None,
                       "onchain": o, "tolak": tolak, "lolos": not tolak})
+    st["hitung"] = {"pair": len(lama), "volume": len(dasar), "disaring": len(calon), "volume_naik": len(kuat)}
     st["kandidat"] = sorted(hasil, key=lambda k: (not k["lolos"], -k["rasio_volume"]))
 
     hari = lambda ms: datetime.fromtimestamp(ms / 1000, h.WITA).date()
@@ -251,7 +277,9 @@ def main():
     except Exception as e:
         peta = {}
         galat.append(f"daftar kontrak CoinGecko: {e}")
-    for nama, fungsi in (("listing baru", lambda: listing_baru(st, now, c, info, peta, galat)),
+    if not st.get("simbol"):  # run pertama: semua pair yang sudah diperdagangkan dianggap lama
+        st["simbol"] = sorted(set(info) & set(pasar))
+    for nama, fungsi in (("listing baru", lambda: listing_baru(st, now, c, info, pasar, peta, galat)),
                          ("token lama", lambda: token_lama(st, now, c, info, pasar, peta, galat))):
         try:
             fungsi()
@@ -286,6 +314,7 @@ def main():
         json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
     print(f"MEXC: pair {len(info)}, listing baru {len(st['listing'])}, kandidat lama {len(st['kandidat'])}, "
           f"posisi {len(st['posisi'])}, equity {st['equity']}, galat {len(galat)}")
+    print("  saringan token lama:", st.get("hitung"))
     for g in galat:
         print("  !", g)
 

@@ -24,6 +24,8 @@ const E=s=>String(s??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const URLok=u=>/^https?:\/\//i.test(u||"")?E(u):"#";
 const link=(u,t)=>u?`<a href="${URLok(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>`:"";
 const n=(x,d=2)=>x==null?"-":Number(x).toLocaleString("en-US",{maximumFractionDigits:d});
+// harga bisa sekecil 0,000000002: pakai jumlah angka penting, bukan jumlah desimal
+const hrg=x=>x==null?"-":Number(x).toLocaleString("en-US",Math.abs(x)<1?{maximumSignificantDigits:6}:{maximumFractionDigits:6});
 const besar=x=>x==null?"-":Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(x);
 const pct=x=>x==null?"-":`<span class="${x>0?"up":x<0?"dn":""}">${x>0?"+":""}${n(x)}%</span>`;
 const usd=x=>x==null?"-":`<span class="${x>0?"up":x<0?"dn":""}">${x<0?"-":"+"}$${n(Math.abs(x))}</span>`;
@@ -36,7 +38,7 @@ const sumber={binance:"state.json",dex:"dex.json",mexc:"mexc.json"};
 const tabel=(x)=>`<td>${x.n}</td><td>${x.n?Math.round(100*x.menang/x.n)+"%":"-"}</td><td>${usd(x.rata)}</td><td>${usd(x.total)}</td>`;
 function listingView(){
   const lama=S.kandidat.map(k=>`<div class="card"><div class="row"><b>${E(k.koin)}</b><span class="badge ${k.lolos?"up":"dn"}">${k.lolos?"lolos":"ditolak"}</span></div>
-    <div>Harga $${n(k.harga,10)} · 24j ${pct(k.naik_24j)} · volume ${n(k.rasio_volume)}x</div>
+    <div>Harga $${hrg(k.harga)} · 24j ${pct(k.naik_24j)} · volume ${n(k.rasio_volume)}x</div>
     <div class="mu">Market cap $${besar(k.market_cap)} · beredar ${n(k.beredar_pct,0)}% · on-chain ${E(k.onchain?k.onchain.status:"belum dicek")}</div>
     ${k.tolak.length?`<div class="dn">${E(k.tolak.join(", "))}</div>`:""}</div>`).join("");
   const baru=[...S.listing].reverse().slice(0,40).map(r=>`<div class="card"><div class="row"><b>${E(r.koin)}</b><span class="badge ${r.dipilih?"up":"mu"}">${r.dipilih?"diuji":r.lolos?"lolos, kuota penuh":"ditolak"}</span></div>
@@ -56,7 +58,7 @@ function kandidat(k){
   const o=k.onchain;
   return `<div class="card"><div class="row"><div><b>${E(k.nama)}</b> <span class="mu">${E(k.jaringan)} · umur ${n(k.umur_jam/24,1)} hari</span></div>
   <div><span class="badge ${k.lolos?"up":"dn"}">${k.lolos?"lolos":"ditolak"}</span> <span class="badge">skor ${k.skor}</span></div></div>
-  <div>Harga $${n(k.harga,10)} · 24j ${pct(k.naik_24j)} · likuiditas $${besar(k.likuiditas)} · volume $${besar(k.volume_24j)}</div>
+  <div>Harga $${hrg(k.harga)} · 24j ${pct(k.naik_24j)} · likuiditas $${besar(k.likuiditas)} · volume $${besar(k.volume_24j)}</div>
   <details><summary class="mu">Rincian</summary><p>FDV $${besar(k.fdv)} · ${n(k.pembeli,0)} pembeli / ${n(k.penjual,0)} penjual (24 jam)<br>
   ${link("https://www.geckoterminal.com/"+encodeURIComponent(k.jaringan)+"/pools/"+encodeURIComponent(k.pool),"Buka di GeckoTerminal")}<br><span class="mu">Kontrak: ${E(k.kontrak)}</span></p>
   <b>Alasan ditolak</b>${daftar(k.tolak)}<b>Rincian skor</b>${daftar(k.alasan)}<b>On-chain: ${E(o?o.status:"belum dicek")}</b>${o?daftar(o.temuan):""}</details></div>`;
@@ -75,13 +77,13 @@ function koin(k){
   const p=k.profil,o=k.onchain,c=o.kontrak,d=o.dex;
   return `<div class="card"><div class="row"><div><b>${E(k.koin)}</b> <span class="mu">${E(k.nama)} · trending #${k.peringkat_trending}</span></div>
   <div><span class="badge ${warna[o.status]||"mu"}">on-chain: ${E(o.status)}</span> <span class="badge">skor ${k.skor}</span></div></div>
-  <div class="row"><span>Harga $${n(k.harga,8)} · 24j ${pct(k.naik_24j)} · volume ${n(k.rasio_volume)}x</span><span class="mu">sejak muncul ${pct(100*(k.harga/k.harga_pertama-1))}</span></div>
+  <div class="row"><span>Harga $${hrg(k.harga)} · 24j ${pct(k.naik_24j)} · volume ${n(k.rasio_volume)}x</span><span class="mu">sejak muncul ${pct(100*(k.harga/k.harga_pertama-1))}</span></div>
   <details><summary class="mu">Profil, alasan ramai, tanda bahaya</summary>
   <p>Market cap $${besar(p.market_cap)} (rank ${E(p.rank)})<br>Supply beredar ${besar(p.supply_beredar)} · total ${besar(p.supply_total)} · maksimum ${besar(p.supply_maks)}<br>
   Naik 7 hari: ${pct(p.naik_7h)} · Volume Binance 24j $${besar(k.volume_usd)} · porsi beli ${n(k.porsi_beli,1)}%<br>
   Tim/developer: ${[link(p.website,"website"),link(p.github,"kode GitHub"),link(p.whitepaper,"whitepaper"),p.twitter?link("https://x.com/"+encodeURIComponent(p.twitter),"X"):""].filter(Boolean).join(" · ")||"tidak dipublikasikan"}
   ${p.commit_4mgg!=null?` · ${n(p.commit_4mgg,0)} commit dalam 4 minggu`:""}<br><span class="mu">${E((p.kategori||[]).join(", "))}</span></p>
-  <b>Pertama terdeteksi</b><div>${jam(k.pertama)} · harga $${n(k.harga_pertama,8)} · volume 24j $${besar(k.volume_pertama)} · sudah ${pct(k.naik_24j_pertama)}</div>
+  <b>Pertama terdeteksi</b><div>${jam(k.pertama)} · harga $${hrg(k.harga_pertama)} · volume 24j $${besar(k.volume_pertama)} · sudah ${pct(k.naik_24j_pertama)}</div>
   <b>On-chain ${o.chain?"("+E(o.chain)+")":""}</b>${daftar(o.temuan)}
   ${c?`<div class="mu">Holder ${n(c.jumlah_holder,0)} · top 10 dompet ${n(c.top10,1)}%</div>`:""}
   ${d?`<div class="mu">DEX 24j: ${n(d.buyers,0)} pembeli, ${n(d.sellers,0)} penjual, volume $${besar(d.volume)}, likuiditas $${besar(d.likuiditas)}</div>`:""}
@@ -112,7 +114,7 @@ function alamat(t){
 function trade(t,buka){
   const now=buka?100*(t.harga_kini/t.masuk-1):null;
   return `<div class="card"><div class="row"><b>${E(t.nama||t.koin)}</b><span>${buka?pct(now):`<span class="badge">${E(t.sebab)}</span> ${usd(t.pnl)} (${pct(t.pnl_pct)})`}</span></div>
-  <div class="mu">Masuk $${n(t.masuk,8)} · ${jam(t.waktu_masuk)}${buka?` · TP $${n(t.tp,8)} · SL $${n(t.sl,8)}`:` · keluar $${n(t.keluar,8)} · ${jam(t.waktu_keluar)}`}</div>
+  <div class="mu">Masuk $${hrg(t.masuk)} · ${jam(t.waktu_masuk)}${buka?` · TP $${hrg(t.tp)} · SL $${hrg(t.sl)}`:` · keluar $${hrg(t.keluar)} · ${jam(t.waktu_keluar)}`}</div>
   ${alamat(t)}
   <details><summary class="mu">Kenapa dibeli${t.mexc?"":` (skor ${t.skor})`}</summary>${daftar(t.alasan)}<div>On-chain: ${E(t.onchain)}</div>${t.mexc?"":t.pool?`<div class="mu">${E(t.jaringan)} · likuiditas saat beli $${besar(t.likuiditas)} · biaya per sisi ${n(t.biaya_sisi_pct)}%</div>`:`<b>Tanda bahaya saat beli</b>${daftar(t.bahaya)}<b>Berita saat beli</b>${berita(t.berita)}`}</details></div>`;
 }
